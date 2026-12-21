@@ -1,8 +1,7 @@
 name: Deploy SLD Designer to GitHub Pages
 on:
   push:
-    branches: [main, develop]
-  workflow_dispatch:
+    branches: [main]
 permissions:
   contents: read
   pages: write
