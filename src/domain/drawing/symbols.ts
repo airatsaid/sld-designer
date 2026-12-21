@@ -1,18 +1,96 @@
 import type { EquipmentKind } from '../electrical/equipment.types';
 
+/**
+ * УГО для однолинейных схем 6(10)/0,4 кВ.
+ * Геометрия выполняется в локальной системе координат элемента.
+ * Электрические выводы задаются отдельно в equipment.library.ts.
+ */
 export function symbolMarkup(kind: EquipmentKind, width: number, height: number) {
-  const cx = width / 2, cy = height / 2;
-  const line = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
+  const cx = width / 2;
+  const cy = height / 2;
+  const stroke = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
+  const conductor = (x: number, y1: number, y2: number) => `<path d="M${x} ${y1} V${y2}"/>`;
+  const switchSymbol = (withBody = false, withEarth = true) => `
+    <g ${stroke}>
+      ${conductor(cx, 0, cy - 7)}
+      ${conductor(cx, cy + 10, height)}
+      ${withBody ? `<rect x="${cx - 7}" y="${cy - 9}" width="14" height="18"/>` : `<circle cx="${cx}" cy="${cy - 7}" r="2"/><path d="M${cx} ${cy - 7} L${cx + 16} ${cy - 23}"/>`}
+      ${withEarth ? `<path d="M${cx + 4} ${cy + 1} L${cx + 20} ${cy + 1} M${cx + 20} ${cy + 1} L${cx + 29} ${cy + 10}"/>` : ''}
+    </g>`;
   switch (kind) {
-    case 'busbar': return `<path ${line} stroke-width="3" d="M2 ${cy} H${width - 2}"/>`;
-    case 'power-transformer': return `<g ${line}><circle cx="${cx}" cy="${cy - 11}" r="11"/><circle cx="${cx}" cy="${cy + 11}" r="11"/></g>`;
-    case 'voltage-transformer': return `<g ${line}><circle cx="${cx}" cy="${cy - 8}" r="9"/><circle cx="${cx}" cy="${cy + 8}" r="9"/></g>`;
-    case 'current-transformer': return `<g ${line}><circle cx="${cx}" cy="${cy}" r="14"/><path d="M0 ${cy} H${cx - 14} M${cx + 14} ${cy} H${width}"/></g>`;
-    case 'fuse': return `<g ${line}><path d="M${cx} 0 V${cy - 12} M${cx} ${cy + 12} V${height}"/><rect x="${cx - 8}" y="${cy - 12}" width="16" height="24"/></g>`;
-    case 'meter': return `<g ${line}><rect x="3" y="3" width="${width - 6}" height="${height - 6}" rx="3"/><text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="12" fill="currentColor" stroke="none">Wh</text></g>`;
-    case 'ats': return `<g ${line}><rect x="3" y="8" width="${width - 6}" height="${height - 16}" rx="3"/><path d="M${cx - 15} 0 V16 M${cx + 15} 0 V16 M${cx} ${height - 16} V${height}"/></g>`;
-    case 'cable-terminal': return `<g ${line}><path d="M${cx} 0 V${cy}"/><circle cx="${cx}" cy="${cy}" r="5"/><path d="M${cx} ${cy + 5} V${height}"/></g>`;
-    case 'surge-arrester': return `<g ${line}><path d="M${cx} 0 V${cy - 12} M${cx} ${cy + 12} V${height}"/><path d="M${cx - 11} ${cy + 8} L${cx} ${cy - 8} L${cx + 11} ${cy + 8} Z"/></g>`;
-    default: return `<g ${line}><path d="M${cx} 0 V${cy - 8} M${cx} ${cy + 8} V${height}"/><circle cx="${cx}" cy="${cy}" r="2.5"/><path d="M${cx} ${cy} L${cx + 17} ${cy - 17}"/></g>`;
+    case 'busbar':
+      return `<path ${stroke} stroke-width="2.4" d="M2 ${cy} H${width - 2}"/>`;
+    case 'power-transformer':
+      return `
+        <g ${stroke}>
+          <path d="M${cx} 0 V${cy - 23} M${cx} ${cy + 23} V${height}"/>
+          <circle cx="${cx}" cy="${cy - 12}" r="11"/>
+          <circle cx="${cx}" cy="${cy + 12}" r="11"/>
+          <path d="M${cx - 5} ${cy - 16} L${cx + 5} ${cy - 16} L${cx} ${cy - 8} Z"/>
+          <path d="M${cx} ${cy + 5} L${cx - 5} ${cy + 16} M${cx} ${cy + 5} L${cx + 5} ${cy + 16} M${cx} ${cy + 5} V${cy + 17}"/>
+        </g>`;
+    case 'voltage-transformer':
+      return `
+        <g ${stroke}>
+          <path d="M${cx} 0 V${cy - 17} M${cx} ${cy + 17} V${height}"/>
+          <circle cx="${cx}" cy="${cy - 8}" r="9"/>
+          <circle cx="${cx}" cy="${cy + 8}" r="9"/>
+        </g>`;
+    case 'current-transformer':
+      return `
+        <g ${stroke}>
+          <path d="M0 ${cy} H${cx - 14} M${cx + 14} ${cy} H${width}"/>
+          <circle cx="${cx}" cy="${cy}" r="14"/>
+        </g>`;
+    case 'load-break-switch':
+    case 'disconnector':
+    case 'isolator':
+    case 'switch':
+      return switchSymbol(false, true);
+    case 'vacuum-breaker':
+    case 'circuit-breaker':
+      return `
+        <g ${stroke}>
+          <path d="M${cx} 0 V${cy - 12} M${cx} ${cy + 12} V${height}"/>
+          <rect x="${cx - 8}" y="${cy - 12}" width="16" height="24"/>
+          <path d="M${cx - 4} ${cy - 5} H${cx + 4} M${cx - 4} ${cy} H${cx + 4} M${cx - 4} ${cy + 5} H${cx + 4}"/>
+        </g>`;
+    case 'fuse':
+      return `
+        <g ${stroke}>
+          <path d="M${cx} 0 V${cy - 12} M${cx} ${cy + 12} V${height}"/>
+          <rect x="${cx - 6}" y="${cy - 12}" width="12" height="24"/>
+        </g>`;
+    case 'surge-arrester':
+      return `
+        <g ${stroke}>
+          <path d="M${cx} 0 V${cy - 13} M${cx} ${cy + 13} V${height}"/>
+          <path d="M${cx - 10} ${cy + 7} L${cx} ${cy - 8} L${cx + 10} ${cy + 7} Z"/>
+          <path d="M${cx - 7} ${cy + 12} H${cx + 7}"/>
+        </g>`;
+    case 'cable-terminal':
+      return `
+        <g ${stroke}>
+          <path d="M${cx} 0 V${cy - 5}"/>
+          <path d="M${cx - 7} ${cy - 5} L${cx} ${cy + 7} L${cx + 7} ${cy - 5} Z"/>
+          <path d="M${cx} ${cy + 7} V${height}"/>
+        </g>`;
+    case 'meter':
+      return `
+        <g ${stroke}>
+          <rect x="3" y="5" width="${width - 6}" height="${height - 10}"/>
+          <path d="M3 ${cy} H${width - 3} M${cx} 5 V${height - 5}"/>
+          <text x="${cx}" y="${cy - 3}" text-anchor="middle" font-size="9" fill="currentColor" stroke="none">Wh</text>
+          <text x="${cx}" y="${cy + 11}" text-anchor="middle" font-size="7" fill="currentColor" stroke="none">ИКК</text>
+        </g>`;
+    case 'ats':
+      return `
+        <g ${stroke}>
+          <path d="M${cx - 15} 0 V${cy - 10} M${cx + 15} 0 V${cy - 10} M${cx} ${cy + 10} V${height}"/>
+          <rect x="${cx - 25}" y="${cy - 10}" width="50" height="20"/>
+          <path d="M${cx - 15} ${cy} L${cx - 4} ${cy - 5} M${cx + 15} ${cy} L${cx + 4} ${cy - 5}"/>
+        </g>`;
+    default:
+      return `<g ${stroke}><path d="M${cx} 0 V${cy - 8} M${cx} ${cy + 8} V${height}"/><circle cx="${cx}" cy="${cy}" r="2.5"/></g>`;
   }
 }
