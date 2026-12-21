@@ -1,7 +1,7 @@
-name: Deploy to GitHub Pages
+name: Deploy Preview to GitHub Pages
 on:
   push:
-    branches: [main]
+    branches: [develop]
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,8 +18,34 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
-      - run: npm run build
+      - name: Install pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@10.26.1 --activate
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+      - name: Build preview
+        run: pnpm run build -- --mode preview --outDir dist/preview
+      - name: Add preview landing page
+        run: |
+          mkdir -p dist
+          cat > dist/index.html <<'EOF'
+          <!doctype html>
+          <html lang="ru">
+            <head>
+              <meta charset="UTF-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1.0">
+              <title>SLD Designer — Preview</title>
+            </head>
+            <body>
+              <main>
+                <h1>SLD Designer</h1>
+                <p>Предварительная версия приложения из ветки develop.</p>
+                <p><a href="./preview/">Открыть Preview</a></p>
+              </main>
+            </body>
+          </html>
+          EOF
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
