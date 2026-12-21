@@ -57,6 +57,21 @@ export function symbolMarkup(kind: EquipmentKind, width: number, height: number)
           <path d="M130 86 V114 M138 91 V109 M146 96 V104"/>
         </g>`;
     case 'load-break-switch':
+      // Выключатель нагрузки с заземляющими ножами — по отдельному образцу пользователя.
+      // Основной контакт имеет верхний круглый неподвижный контакт и наклонный подвижный нож.
+      // Заземляющий нож показан справа; пунктир — механическая связь.
+      return `
+        <g ${stroke}>
+          <path d="M90 0 V34"/>
+          <circle cx="90" cy="42" r="8"/>
+          <path d="M90 50 V160"/>
+          <path d="M32 44 L90 105"/>
+          <circle cx="90" cy="105" r="3" fill="currentColor"/>
+          <path d="M90 105 H132 M132 92 V118"/>
+          <path d="M132 78 L190 110 H240"/>
+          <path d="M105 64 H166 V110" stroke-dasharray="7 7"/>
+          <path d="M240 94 V126 M250 99 V121 M260 104 V116"/>
+        </g>`;
     case 'isolator':
     case 'switch':
       return switchSymbol(false, true);
