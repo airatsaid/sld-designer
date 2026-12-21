@@ -3,7 +3,7 @@ export interface ProjectProperties { name?: string; objectName?: string; objectT
 export interface SldProject {
   metadata: ProjectMetadata;
   properties: ProjectProperties;
-  electricalModel: { equipment: unknown[]; connections: unknown[]; sections: unknown[] };
+  electricalModel: { equipment: unknown[]; connections: unknown[]; sections: unknown[]; junctions?: Array<{ id: string; x: number; y: number; designation?: string }> };
   drawingModel: { elements: unknown[]; routes: unknown[]; tables: unknown[]; textElements: unknown[] };
 }
 export const CURRENT_PROJECT_FORMAT_VERSION = 1;
