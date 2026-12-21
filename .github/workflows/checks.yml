@@ -13,7 +13,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Pin npm
-        run: npm install --global npm@10.8.2
-      - run: npm install --no-audit --no-fund
-      - run: npm run check
+      - name: Install pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@10.26.1 --activate
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm run check
