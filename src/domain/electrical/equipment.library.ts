@@ -12,8 +12,8 @@ export const EQUIPMENT_LIBRARY: EquipmentDefinition[] = [
   { kind: 'cable-terminal', name: 'Кабельный ввод / вывод', voltage: 'any', category: 'Присоединения', width: 42, height: 48, terminals: [{ id: 'terminal', x: 21, y: 0 }] },
   { kind: 'busbar', name: 'Сборные шины', voltage: 'any', category: 'Шины', width: 140, height: 10, terminals: [{ id: 'left', x: 0, y: 5 }, { id: 'right', x: 140, y: 5 }] },
   { kind: 'circuit-breaker', name: 'Автоматический выключатель', voltage: '0.4', category: 'Коммутационные аппараты', width: 52, height: 64, terminals: [{ id: 'top', x: 26, y: 0 }, { id: 'bottom', x: 26, y: 64 }] },
-  { kind: 'isolator', name: 'Разъединитель 0,4 кВ', voltage: '0.4', category: 'Коммутационные аппараты', width: 52, height: 64, terminals: [{ id: 'top', x: 26, y: 0 }, { id: 'bottom', x: 26, y: 64 }] },
-  { kind: 'switch', name: 'Рубильник', voltage: '0.4', category: 'Коммутационные аппараты', width: 52, height: 64, terminals: [{ id: 'top', x: 26, y: 0 }, { id: 'bottom', x: 26, y: 64 }] },
+  { kind: 'isolator', name: 'Разъединитель 0,4 кВ', voltage: '0.4', category: 'Коммутационные аппараты', width: 100, height: 130, terminals: [{ id: 'top', x: 50, y: 0 }, { id: 'bottom', x: 50, y: 130 }] },
+  { kind: 'switch', name: 'Рубильник 0,4 кВ', voltage: '0.4', category: 'Коммутационные аппараты', width: 100, height: 130, terminals: [{ id: 'top', x: 50, y: 0 }, { id: 'bottom', x: 50, y: 130 }] },
   { kind: 'meter', name: 'Счётчик электроэнергии', voltage: '0.4', category: 'Учёт', width: 58, height: 58, terminals: [{ id: 'left', x: 0, y: 29 }, { id: 'right', x: 58, y: 29 }] },
   { kind: 'ats', name: 'АВР', voltage: '0.4', category: 'Автоматика', width: 70, height: 54, terminals: [{ id: 'top-left', x: 18, y: 0 }, { id: 'top-right', x: 52, y: 0 }, { id: 'bottom', x: 35, y: 54 }] },
 ];
