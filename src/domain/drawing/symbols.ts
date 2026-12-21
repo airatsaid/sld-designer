@@ -9,7 +9,6 @@ export function symbolMarkup(kind: EquipmentKind, width: number, height: number,
   const cx = width / 2;
   const cy = height / 2;
   const stroke = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
-  const conductor = (x: number, y1: number, y2: number) => `<path d="M${x} ${y1} V${y2}"/>`;
   switch (kind) {
     case 'busbar':
       return `<path ${stroke} stroke-width="2.4" d="M2 ${cy} H${width - 2}"/>`;
