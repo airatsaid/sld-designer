@@ -81,7 +81,14 @@ export function symbolMarkup(kind: EquipmentKind, width: number, height: number,
         </g>`;
     case 'isolator':
     case 'switch':
-      return switchSymbol(false, true);
+      // Рубильник / разъединитель 0,4 кВ по образцу пользователя.
+      // Верхний неподвижный контакт, наклонный подвижный нож и нижний вывод.
+      return `
+        <g ${stroke}>
+          <path d="M${cx} 0 V${height * 0.25} M${cx - 11} ${height * 0.25} H${cx + 11}"/>
+          <path d="M${cx - 32} ${height * 0.25} L${cx} ${height * 0.68}"/>
+          <path d="M${cx} ${height * 0.68} V${height}"/>
+        </g>`;
     case 'vacuum-breaker':
     case 'circuit-breaker':
       return `
