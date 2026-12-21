@@ -41,7 +41,7 @@ export default function App() {
     try { const saved = await projectService.save(project); setProject(saved); setDirty(false); await refreshRecent(); setNotice('Проект сохранён локально.'); }
     catch { setNotice('Ошибка сохранения. Проверьте доступность IndexedDB.'); }
   }, [project, refreshRecent]);
-  useEffect(() => { void refreshRecent(); }, [refreshRecent]);
+  useEffect(() => { void projectService.list().then(setRecent).catch(() => setNotice('Не удалось прочитать локальное хранилище.')); }, []);
   useEffect(() => {
     if (!dirty) return;
     window.clearTimeout(saveTimer.current);
