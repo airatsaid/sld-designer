@@ -5,7 +5,7 @@ export function symbolMarkup(kind: EquipmentKind, width: number, height: number)
   const line = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
   switch (kind) {
     case 'busbar': return `<path ${line} stroke-width="3" d="M2 ${cy} H${width - 2}"/>`;
-    case 'power-transformer': return `<g ${line}><circle cx="${cx - 11}" cy="${cy}" r="11"/><circle cx="${cx + 11}" cy="${cy}" r="11"/></g>`;
+    case 'power-transformer': return `<g ${line}><circle cx="${cx}" cy="${cy - 11}" r="11"/><circle cx="${cx}" cy="${cy + 11}" r="11"/></g>`;
     case 'voltage-transformer': return `<g ${line}><circle cx="${cx}" cy="${cy - 8}" r="9"/><circle cx="${cx}" cy="${cy + 8}" r="9"/></g>`;
     case 'current-transformer': return `<g ${line}><circle cx="${cx}" cy="${cy}" r="14"/><path d="M0 ${cy} H${cx - 14} M${cx + 14} ${cy} H${width}"/></g>`;
     case 'fuse': return `<g ${line}><path d="M${cx} 0 V${cy - 12} M${cx} ${cy + 12} V${height}"/><rect x="${cx - 8}" y="${cy - 12}" width="16" height="24"/></g>`;
