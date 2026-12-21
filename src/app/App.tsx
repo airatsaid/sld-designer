@@ -137,7 +137,7 @@ export default function App() {
   };
   const terminalPosition = (item: EquipmentInstance, terminalId: string) => {
     const def = EQUIPMENT_LIBRARY.find(d => d.kind === item.kind);
-    const tapMatch = /^tap-(\\d+)$/.exec(terminalId);
+    const tapMatch = /^tap-(\d+)$/.exec(terminalId);
     const terminal = tapMatch && def?.kind === 'busbar' ? {x:Number(tapMatch[1]),y:def.height/2} : def?.terminals.find(t => t.id === terminalId);
     return terminal && def ? terminalWorldPosition(item, terminal, def) : {x:item.x,y:item.y};
   };
