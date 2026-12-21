@@ -4,6 +4,8 @@ import type { SldProject } from '../domain/project/project.types';
 import { EQUIPMENT_LIBRARY } from '../domain/electrical/equipment.library';
 import type { EquipmentDefinition, EquipmentInstance } from '../domain/electrical/equipment.types';
 import { symbolMarkup } from '../domain/drawing/symbols';
+import { routeOrthogonal, pointsToSvgPath } from '../domain/drawing/orthogonal-router';
+import type { ElectricalConnection } from '../domain/electrical/connection.types';
 
 type Theme = 'light' | 'dark';
 
@@ -19,6 +21,9 @@ export default function App() {
   const [selectedTool, setSelectedTool] = useState<EquipmentDefinition | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [grid, setGrid] = useState(true);
+  const [connectMode, setConnectMode] = useState(false);
+  const [firstEquipmentId, setFirstEquipmentId] = useState<string | null>(null);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
   const importRef = useRef<HTMLInputElement>(null);
   const saveTimer = useRef<number | undefined>(undefined);
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -100,6 +105,34 @@ export default function App() {
   };
   const visibleLibrary = EQUIPMENT_LIBRARY.filter(item => (item.voltage === 'any' || (project.properties.voltageClass === '0.4' ? item.voltage === '0.4' : item.voltage === '6-10')) && item.name.toLowerCase().includes(search.toLowerCase()));
   const selectedEquipment = equipment.find(item => item.id === selectedId);
+  const connections = project.electricalModel.connections as ElectricalConnection[];
+  const terminalPosition = (item: EquipmentInstance, terminalId: string) => {
+    const def = EQUIPMENT_LIBRARY.find(d => d.kind === item.kind);
+    const terminal = def?.terminals.find(t => t.id === terminalId);
+    return terminal ? {x:item.x+terminal.x,y:item.y+terminal.y} : {x:item.x,y:item.y};
+  };
+  const handleEquipmentClick = (item: EquipmentInstance) => {
+    if (!connectMode) { setSelectedId(item.id); return; }
+    if (!firstEquipmentId) { setFirstEquipmentId(item.id); setNotice('Выберите второй элемент для соединения.'); return; }
+    if (firstEquipmentId === item.id) return;
+    const a = equipment.find(e => e.id === firstEquipmentId);
+    const da = a && EQUIPMENT_LIBRARY.find(d => d.kind === a.kind);
+    const db = EQUIPMENT_LIBRARY.find(d => d.kind === item.kind);
+    if (!a || !da?.terminals.length || !db?.terminals.length) return;
+    const exists = connections.some(c => (c.from.equipmentId===a.id && c.to.equipmentId===item.id) || (c.to.equipmentId===a.id && c.from.equipmentId===item.id));
+    if (exists) { setNotice('Эти элементы уже соединены.'); setFirstEquipmentId(null); return; }
+    const connection: ElectricalConnection = {id:crypto.randomUUID(),from:{equipmentId:a.id,terminalId:da.terminals[0].id},to:{equipmentId:item.id,terminalId:db.terminals[0].id}};
+    setProject(p => ({...p,electricalModel:{...p.electricalModel,connections:[...p.electricalModel.connections,connection]}}));
+    setDirty(true); setFirstEquipmentId(null); setNotice('Электрическое соединение создано.');
+  };
+  const moveByPointer = (id: string, event: React.PointerEvent<SVGGElement>) => {
+    if (draggingId !== id || connectMode || selectedTool) return;
+    const rect=canvasRef.current?.getBoundingClientRect(); if(!rect)return;
+    let x=event.clientX-rect.left+(canvasRef.current?.scrollLeft??0), y=event.clientY-rect.top+(canvasRef.current?.scrollTop??0);
+    if(grid){x=Math.round(x/10)*10;y=Math.round(y/10)*10;}
+    setProject(p=>({...p,electricalModel:{...p.electricalModel,equipment:(p.electricalModel.equipment as EquipmentInstance[]).map(e=>e.id===id?{...e,x,y}:e)},drawingModel:{...p.drawingModel,elements:p.drawingModel.elements.map((el:any)=>el.equipmentId===id?{...el,x,y}:el)}}));
+    setDirty(true);
+  };
   return (
     <main className={`app app--${theme}`}>
       <header className="topbar">
@@ -122,10 +155,11 @@ export default function App() {
           </div>}
         </aside>
         <section className="canvas-area" aria-label="Рабочее поле">
-          <div className="canvas-toolbar"><span className="canvas-toolbar__label">Рабочее поле</span><div className="canvas-toolbar__controls"><span>{selectedTool ? `Размещение: ${selectedTool.name}` : 'Выбор и перемещение'}</span><button className={`toolbar__button ${grid ? 'toolbar__button--primary' : ''}`} onClick={() => setGrid(v => !v)}>Сетка 10 мм</button></div></div>
+          <div className="canvas-toolbar"><span className="canvas-toolbar__label">Рабочее поле</span><div className="canvas-toolbar__controls"><span>{selectedTool ? `Размещение: ${selectedTool.name}` : 'Выбор и перемещение'}</span><button className={`toolbar__button ${grid ? 'toolbar__button--primary' : ''}`} onClick={() => setGrid(v => !v)}>Сетка 10 мм</button><button className={`toolbar__button ${connectMode ? 'toolbar__button--primary' : ''}`} onClick={() => {setConnectMode(v=>!v);setFirstEquipmentId(null);setSelectedTool(null);}}>Соединение</button></div></div>
           <div className="drawing-surface drawing-surface--editor" ref={canvasRef} onClick={onCanvasClick}>
             <svg className="drawing-svg" width="2400" height="1600" viewBox="0 0 2400 1600" onClick={event => { if (event.target === event.currentTarget) setSelectedId(null); }}>
-              {equipment.map(item => { const def = EQUIPMENT_LIBRARY.find(d => d.kind === item.kind); if (!def) return null; return <g key={item.id} transform={`translate(${item.x},${item.y})`} onClick={e => { e.stopPropagation(); if (!selectedTool) setSelectedId(item.id); }} onMouseDown={e => { if (!selectedTool) { e.stopPropagation(); setSelectedId(item.id); } }} onDoubleClick={e => { e.stopPropagation(); moveEquipment(item.id, e as unknown as React.MouseEvent<SVGGElement>); }} className={`equipment-symbol ${selectedId === item.id ? 'equipment-symbol--selected' : ''}`}><g dangerouslySetInnerHTML={{ __html: symbolMarkup(item.kind, def.width, def.height) }} /><text x={def.width/2} y={def.height + 16} textAnchor="middle" className="equipment-designation">{item.designation}</text><rect x="-7" y="-7" width={def.width+14} height={def.height+30} fill="transparent" /></g>; })}
+              {connections.map(c=>{const a=equipment.find(e=>e.id===c.from.equipmentId),b=equipment.find(e=>e.id===c.to.equipmentId);if(!a||!b)return null;return <path key={c.id} className="electrical-wire" d={pointsToSvgPath(routeOrthogonal(terminalPosition(a,c.from.terminalId),terminalPosition(b,c.to.terminalId)))}/>;})}
+              {equipment.map(item => { const def = EQUIPMENT_LIBRARY.find(d => d.kind === item.kind); if (!def) return null; return <g key={item.id} transform={`translate(${item.x},${item.y})`} onClick={e => { e.stopPropagation(); if (!selectedTool) handleEquipmentClick(item); }} onPointerDown={e=>{if(!selectedTool&&!connectMode){e.stopPropagation();setSelectedId(item.id);setDraggingId(item.id);e.currentTarget.setPointerCapture(e.pointerId);}}} onPointerMove={e=>moveByPointer(item.id,e)} onPointerUp={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);setDraggingId(null);}} className={`equipment-symbol ${selectedId===item.id?'equipment-symbol--selected':''} ${firstEquipmentId===item.id?'equipment-symbol--connection-start':''}`}><g dangerouslySetInnerHTML={{ __html: symbolMarkup(item.kind, def.width, def.height) }} /><text x={def.width/2} y={def.height + 16} textAnchor="middle" className="equipment-designation">{item.designation}</text><rect x="-7" y="-7" width={def.width+14} height={def.height+30} fill="transparent" /></g>; })}
             </svg>
             {equipment.length === 0 && <div className="canvas-empty-hint">{selectedTool ? 'Щёлкните, чтобы разместить оборудование' : 'Выберите оборудование в библиотеке слева'}</div>}
           </div>
