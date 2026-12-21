@@ -42,8 +42,8 @@ export function symbolMarkup(kind: EquipmentKind, width: number, height: number)
           <path d="M0 ${cy} H${cx - 14} M${cx + 14} ${cy} H${width}"/>
           <circle cx="${cx}" cy="${cy}" r="14"/>
         </g>`;
-    case 'load-break-switch':
-      // Выключатель нагрузки с заземляющим ножом и механической блокировкой.
+    case 'disconnector':
+      // Разъединитель с заземляющими ножами и механической блокировкой.
       // Три электрических вывода: верхний, нижний и вывод заземляющего ножа.
       return `
         <g ${stroke}>
@@ -56,7 +56,7 @@ export function symbolMarkup(kind: EquipmentKind, width: number, height: number)
           <path d="M60 28 H95 V78" stroke-dasharray="6 6"/>
           <path d="M130 86 V114 M138 91 V109 M146 96 V104"/>
         </g>`;
-    case 'disconnector':
+    case 'load-break-switch':
     case 'isolator':
     case 'switch':
       return switchSymbol(false, true);
