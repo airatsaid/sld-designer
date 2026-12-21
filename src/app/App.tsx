@@ -94,7 +94,7 @@ export default function App() {
     catch (error) { setNotice(error instanceof Error ? error.message : 'Ошибка импорта.'); }
   };
   const updateProperties = (patch: Partial<SldProject['properties']>) => {
-    setProject(p => ({ ...p, properties: { ...p.properties, ...patch } })); setDirty(true);
+    commitProject(p => ({ ...p, properties: { ...p.properties, ...patch } })); setDirty(true);
   };
   const addEquipment = (definition: EquipmentDefinition, x: number, y: number) => {
     const section = 1;
@@ -104,7 +104,7 @@ export default function App() {
     let n = 1; while (used.includes(base === 'T' ? `T${n}` : `${section}${base}${n}`)) n++;
     const designation = base === 'T' ? `T${n}` : `${section}${base}${n}`;
     const item: EquipmentInstance = { id: crypto.randomUUID(), kind: definition.kind, designation, name: definition.name, x, y, rotation: 0, properties: {} };
-    setProject(p => ({ ...p, electricalModel: { ...p.electricalModel, equipment: [...p.electricalModel.equipment, item] }, drawingModel: { ...p.drawingModel, elements: [...p.drawingModel.elements, { id: crypto.randomUUID(), equipmentId: item.id, x, y, width: definition.width, height: definition.height, rotation: 0 }] } }));
+    commitProject(p => ({ ...p, electricalModel: { ...p.electricalModel, equipment: [...p.electricalModel.equipment, item] }, drawingModel: { ...p.drawingModel, elements: [...p.drawingModel.elements, { id: crypto.randomUUID(), equipmentId: item.id, x, y, width: definition.width, height: definition.height, rotation: 0 }] } }));
     setSelectedId(item.id); setSelectedTool(null); setDirty(true);
   };
   const onCanvasClick = (event: React.MouseEvent<HTMLDivElement>) => {
@@ -148,7 +148,7 @@ export default function App() {
     if (!connectMode || !firstTerminal) return;
     const endpoint={junctionId:node.id};
     const connection:ElectricalConnection={id:crypto.randomUUID(),from:firstTerminal,to:endpoint};
-    setProject(p=>({...p,electricalModel:{...p.electricalModel,connections:[...p.electricalModel.connections,connection]}}));
+    commitProject(p =>({...p,electricalModel:{...p.electricalModel,connections:[...p.electricalModel.connections,connection]}}));
     setDirty(true);setFirstTerminal(null);setFirstEquipmentId(null);setNotice(`Присоединение подключено к узлу ${node.designation ?? ''}.`);
   };
   const terminalPosition = (item: EquipmentInstance, terminalId: string) => {
@@ -164,7 +164,7 @@ export default function App() {
     const exists = connections.some(c => isTerminalRef(c.from) && isTerminalRef(c.to) && ((same(c.from, firstTerminal) && same(c.to, ref)) || (same(c.to, firstTerminal) && same(c.from, ref))));
     if (exists) { setNotice('Эти точки уже соединены.'); setFirstTerminal(null); setFirstEquipmentId(null); return; }
     const connection: ElectricalConnection = { id: crypto.randomUUID(), from: firstTerminal, to: ref };
-    setProject(p => ({ ...p, electricalModel: { ...p.electricalModel, connections: [...p.electricalModel.connections, connection] } }));
+    commitProject(p => ({ ...p, electricalModel: { ...p.electricalModel, connections: [...p.electricalModel.connections, connection] } }));
     setDirty(true); setFirstTerminal(null); setFirstEquipmentId(null); setNotice('Электрическое соединение создано.');
   };
   const handleEquipmentClick = (item: EquipmentInstance) => {
@@ -179,7 +179,7 @@ export default function App() {
     const rect=canvasRef.current?.getBoundingClientRect(); if(!rect)return;
     let x=event.clientX-rect.left+(canvasRef.current?.scrollLeft??0), y=event.clientY-rect.top+(canvasRef.current?.scrollTop??0);
     if(grid){x=Math.round(x/10)*10;y=Math.round(y/10)*10;}
-    setProject(p=>({...p,electricalModel:{...p.electricalModel,equipment:(p.electricalModel.equipment as EquipmentInstance[]).map(e=>e.id===id?{...e,x,y}:e)},drawingModel:{...p.drawingModel,elements:p.drawingModel.elements.map(el=>{const element=el as {equipmentId?:string};return element.equipmentId===id?{...element,x,y}:el;})}}));
+    commitProject(p =>({...p,electricalModel:{...p.electricalModel,equipment:(p.electricalModel.equipment as EquipmentInstance[]).map(e=>e.id===id?{...e,x,y}:e)},drawingModel:{...p.drawingModel,elements:p.drawingModel.elements.map(el=>{const element=el as {equipmentId?:string};return element.equipmentId===id?{...element,x,y}:el;})}}));
     setDirty(true);
   };
   return (
@@ -215,7 +215,7 @@ export default function App() {
           </div>
         </section>
         <aside className="properties-panel"><div className="panel-heading">{selectedEquipment ? 'Свойства оборудования' : 'Свойства проекта'}</div>
-          {selectedEquipment ? <div className="project-properties"><label>Обозначение<input value={selectedEquipment.designation} onChange={e => { setProject(p => ({ ...p, electricalModel: { ...p.electricalModel, equipment: (p.electricalModel.equipment as EquipmentInstance[]).map(item => item.id === selectedId ? { ...item, designation: e.target.value } : item) } })); setDirty(true); }} /></label><label>Наименование<input value={selectedEquipment.name} onChange={e => { setProject(p => ({ ...p, electricalModel: { ...p.electricalModel, equipment: (p.electricalModel.equipment as EquipmentInstance[]).map(item => item.id === selectedId ? { ...item, name: e.target.value } : item) } })); setDirty(true); }} /></label><label>Координата X, мм<input type="number" value={Math.round(selectedEquipment.x)} onChange={e => { const x=Number(e.target.value); setProject(p => ({ ...p, electricalModel: { ...p.electricalModel, equipment: (p.electricalModel.equipment as EquipmentInstance[]).map(item => item.id === selectedId ? { ...item, x } : item) } })); setDirty(true); }} /></label><label>Координата Y, мм<input type="number" value={Math.round(selectedEquipment.y)} onChange={e => { const y=Number(e.target.value); setProject(p => ({ ...p, electricalModel: { ...p.electricalModel, equipment: (p.electricalModel.equipment as EquipmentInstance[]).map(item => item.id === selectedId ? { ...item, y } : item) } })); setDirty(true); }} /></label><button className="toolbar__button" onClick={() => { const id=selectedId; setProject(p => ({ ...p, electricalModel: { ...p.electricalModel, equipment: (p.electricalModel.equipment as EquipmentInstance[]).filter(item => item.id !== id), connections: p.electricalModel.connections.filter(raw => { const c=raw as ElectricalConnection; return !((isTerminalRef(c.from) && c.from.equipmentId===id) || (isTerminalRef(c.to) && c.to.equipmentId===id)); }) }, drawingModel: { ...p.drawingModel, elements: p.drawingModel.elements.filter(raw => (raw as {equipmentId?:string}).equipmentId !== id) } })); setSelectedId(null); setDirty(true); }}>Удалить элемент</button></div>
+          {selectedEquipment ? <div className="project-properties"><label>Обозначение<input value={selectedEquipment.designation} onChange={e => { commitProject(p => ({ ...p, electricalModel: { ...p.electricalModel, equipment: (p.electricalModel.equipment as EquipmentInstance[]).map(item => item.id === selectedId ? { ...item, designation: e.target.value } : item) } })); setDirty(true); }} /></label><label>Наименование<input value={selectedEquipment.name} onChange={e => { commitProject(p => ({ ...p, electricalModel: { ...p.electricalModel, equipment: (p.electricalModel.equipment as EquipmentInstance[]).map(item => item.id === selectedId ? { ...item, name: e.target.value } : item) } })); setDirty(true); }} /></label><label>Координата X, мм<input type="number" value={Math.round(selectedEquipment.x)} onChange={e => { const x=Number(e.target.value); commitProject(p => ({ ...p, electricalModel: { ...p.electricalModel, equipment: (p.electricalModel.equipment as EquipmentInstance[]).map(item => item.id === selectedId ? { ...item, x } : item) } })); setDirty(true); }} /></label><label>Координата Y, мм<input type="number" value={Math.round(selectedEquipment.y)} onChange={e => { const y=Number(e.target.value); commitProject(p => ({ ...p, electricalModel: { ...p.electricalModel, equipment: (p.electricalModel.equipment as EquipmentInstance[]).map(item => item.id === selectedId ? { ...item, y } : item) } })); setDirty(true); }} /></label><button className="toolbar__button" onClick={() => { const id=selectedId; commitProject(p => ({ ...p, electricalModel: { ...p.electricalModel, equipment: (p.electricalModel.equipment as EquipmentInstance[]).filter(item => item.id !== id), connections: p.electricalModel.connections.filter(raw => { const c=raw as ElectricalConnection; return !((isTerminalRef(c.from) && c.from.equipmentId===id) || (isTerminalRef(c.to) && c.to.equipmentId===id)); }) }, drawingModel: { ...p.drawingModel, elements: p.drawingModel.elements.filter(raw => (raw as {equipmentId?:string}).equipmentId !== id) } })); setSelectedId(null); setDirty(true); }}>Удалить элемент</button></div>
           : <div className="project-properties"><label>Название проекта<input value={project.properties.name ?? ''} onChange={e => updateProperties({ name: e.target.value })} /></label><label>Тип объекта<select value={project.properties.objectType ?? 'KTP'} onChange={e => updateProperties({ objectType: e.target.value as SldProject['properties']['objectType'] })}><option value="TP">ТП</option><option value="KTP">КТП</option><option value="STP">СТП</option><option value="RP">РП</option><option value="RU">РУ</option></select></label><label>Класс напряжения<select value={project.properties.voltageClass ?? '10'} onChange={e => updateProperties({ voltageClass: e.target.value as SldProject['properties']['voltageClass'] })}><option value="0.4">0,4 кВ</option><option value="6">6 кВ</option><option value="10">10 кВ</option></select></label><label>Примечание<textarea value={project.properties.notes ?? ''} onChange={e => updateProperties({ notes: e.target.value })} /></label><div className="project-meta">Оборудование: {equipment.length}<br/>Формат проекта: v{project.metadata.formatVersion}</div></div>}
         </aside>
       </div>
