@@ -1,7 +1,7 @@
-name: Deploy Preview to GitHub Pages
+name: Deploy SLD Designer to GitHub Pages
 on:
   push:
-    branches: [develop]
+    branches: [main, develop]
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,9 +24,14 @@ jobs:
           corepack prepare pnpm@10.26.1 --activate
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile
+      - name: Build production
+        if: github.ref == 'refs/heads/main'
+        run: pnpm run build
       - name: Build preview
+        if: github.ref == 'refs/heads/develop'
         run: pnpm run build -- --mode preview --outDir dist/preview
       - name: Add preview landing page
+        if: github.ref == 'refs/heads/develop'
         run: |
           mkdir -p dist
           cat > dist/index.html <<'EOF'
