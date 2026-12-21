@@ -94,15 +94,6 @@ export default function App() {
     if (grid) { x = Math.round(x / 10) * 10; y = Math.round(y / 10) * 10; }
     addEquipment(selectedTool, x, y);
   };
-  const moveEquipment = (id: string, event: React.MouseEvent<SVGGElement>) => {
-    if (selectedTool || event.buttons !== 1) return;
-    const rect = canvasRef.current?.getBoundingClientRect(); if (!rect) return;
-    const x = event.clientX - rect.left + (canvasRef.current?.scrollLeft ?? 0);
-    const y = event.clientY - rect.top + (canvasRef.current?.scrollTop ?? 0);
-    const nx = grid ? Math.round(x / 10) * 10 : x, ny = grid ? Math.round(y / 10) * 10 : y;
-    setProject(p => ({ ...p, electricalModel: { ...p.electricalModel, equipment: (p.electricalModel.equipment as EquipmentInstance[]).map(item => item.id === id ? { ...item, x: nx, y: ny } : item) } }));
-    setDirty(true);
-  };
   const visibleLibrary = EQUIPMENT_LIBRARY.filter(item => (item.voltage === 'any' || (project.properties.voltageClass === '0.4' ? item.voltage === '0.4' : item.voltage === '6-10')) && item.name.toLowerCase().includes(search.toLowerCase()));
   const selectedEquipment = equipment.find(item => item.id === selectedId);
   const connections = project.electricalModel.connections as ElectricalConnection[];
