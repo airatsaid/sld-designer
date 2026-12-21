@@ -5,7 +5,7 @@ import type { EquipmentKind } from '../electrical/equipment.types';
  * Геометрия выполняется в локальной системе координат элемента.
  * Электрические выводы задаются отдельно в equipment.library.ts.
  */
-export function symbolMarkup(kind: EquipmentKind, width: number, height: number) {
+export function symbolMarkup(kind: EquipmentKind, width: number, height: number, variant?: string) {
   const cx = width / 2;
   const cy = height / 2;
   const stroke = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
@@ -20,15 +20,22 @@ export function symbolMarkup(kind: EquipmentKind, width: number, height: number)
   switch (kind) {
     case 'busbar':
       return `<path ${stroke} stroke-width="2.4" d="M2 ${cy} H${width - 2}"/>`;
-    case 'power-transformer':
+    case 'power-transformer': {
+      const isStarStar = variant === 'Y/Y-0';
+      const upperY = `<path d="M${cx} 60 L${cx - 28} 43 M${cx} 60 L${cx + 28} 43 M${cx} 60 V88"/>`;
+      const upperDelta = `<path d="M${cx} 30 L${cx - 30} 82 H${cx + 30} Z"/>`;
+      const lowerStar = `<path d="M${cx} 120 L${cx - 28} 103 M${cx} 120 L${cx + 28} 103 M${cx} 120 V148"/>`;
       return `
         <g ${stroke}>
-          <path d="M${cx} 0 V${cy - 23} M${cx} ${cy + 23} V${height}"/>
-          <circle cx="${cx}" cy="${cy - 12}" r="11"/>
-          <circle cx="${cx}" cy="${cy + 12}" r="11"/>
-          <path d="M${cx - 5} ${cy - 16} L${cx + 5} ${cy - 16} L${cx} ${cy - 8} Z"/>
-          <path d="M${cx} ${cy + 5} L${cx - 5} ${cy + 16} M${cx} ${cy + 5} L${cx + 5} ${cy + 16} M${cx} ${cy + 5} V${cy + 17}"/>
+          <path d="M${cx} 0 V5 M${cx} 175 V180"/>
+          <circle cx="${cx}" cy="60" r="55"/>
+          <circle cx="${cx}" cy="120" r="55"/>
+          ${isStarStar ? upperY : upperDelta}
+          ${lowerStar}
+          <path d="M0 120 H${cx}"/>
+          <path d="M5 108 V132 M13 112 V128 M21 116 V124"/>
         </g>`;
+    }
     case 'voltage-transformer':
       return `
         <g ${stroke}>
