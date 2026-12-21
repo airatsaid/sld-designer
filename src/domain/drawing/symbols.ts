@@ -43,6 +43,19 @@ export function symbolMarkup(kind: EquipmentKind, width: number, height: number)
           <circle cx="${cx}" cy="${cy}" r="14"/>
         </g>`;
     case 'load-break-switch':
+      // Выключатель нагрузки с заземляющим ножом и механической блокировкой.
+      // Три электрических вывода: верхний, нижний и вывод заземляющего ножа.
+      return `
+        <g ${stroke}>
+          <path d="M28 0 V14 M19 14 H37"/>
+          <path d="M28 14 V48 L48 78"/>
+          <circle cx="48" cy="78" r="2.4" fill="currentColor"/>
+          <path d="M48 78 V140"/>
+          <path d="M48 100 H78 M78 87 V113"/>
+          <path d="M78 80 L112 100 H130"/>
+          <path d="M60 28 H95 V78" stroke-dasharray="6 6"/>
+          <path d="M130 86 V114 M138 91 V109 M146 96 V104"/>
+        </g>`;
     case 'disconnector':
     case 'isolator':
     case 'switch':
