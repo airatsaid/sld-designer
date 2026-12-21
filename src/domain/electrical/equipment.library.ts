@@ -1,9 +1,9 @@
 import type { EquipmentDefinition } from './equipment.types';
 
 export const EQUIPMENT_LIBRARY: EquipmentDefinition[] = [
-  { kind: 'load-break-switch', name: 'Выключатель нагрузки с заземляющими ножами', voltage: '6-10', category: 'Коммутационные аппараты', width: 146, height: 140, terminals: [{ id: 'top', x: 28, y: 0 }, { id: 'bottom', x: 48, y: 140 }, { id: 'earth', x: 146, y: 100, label: 'Заземление' }] },
+  { kind: 'load-break-switch', name: 'Выключатель нагрузки', voltage: '6-10', category: 'Коммутационные аппараты', width: 52, height: 72, terminals: [{ id: 'top', x: 26, y: 0 }, { id: 'bottom', x: 26, y: 72 }] },
   { kind: 'vacuum-breaker', name: 'Вакуумный выключатель', voltage: '6-10', category: 'Коммутационные аппараты', width: 52, height: 72, terminals: [{ id: 'top', x: 26, y: 0 }, { id: 'bottom', x: 26, y: 72 }] },
-  { kind: 'disconnector', name: 'Разъединитель', voltage: '6-10', category: 'Коммутационные аппараты', width: 52, height: 72, terminals: [{ id: 'top', x: 26, y: 0 }, { id: 'bottom', x: 26, y: 72 }] },
+  { kind: 'disconnector', name: 'Разъединитель с заземляющими ножами', voltage: '6-10', category: 'Коммутационные аппараты', width: 146, height: 140, terminals: [{ id: 'top', x: 28, y: 0 }, { id: 'bottom', x: 48, y: 140 }, { id: 'earth', x: 146, y: 100, label: 'Заземление' }] },
   { kind: 'fuse', name: 'Предохранитель', voltage: '6-10', category: 'Защита', width: 42, height: 64, terminals: [{ id: 'top', x: 21, y: 0 }, { id: 'bottom', x: 21, y: 64 }] },
   { kind: 'voltage-transformer', name: 'Трансформатор напряжения', voltage: '6-10', category: 'Измерительные трансформаторы', width: 58, height: 58, terminals: [{ id: 'top', x: 29, y: 0 }, { id: 'bottom', x: 29, y: 58 }] },
   { kind: 'current-transformer', name: 'Трансформатор тока', voltage: 'any', category: 'Измерительные трансформаторы', width: 54, height: 54, terminals: [{ id: 'left', x: 0, y: 27 }, { id: 'right', x: 54, y: 27 }] },
