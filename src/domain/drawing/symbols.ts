@@ -89,8 +89,19 @@ export function symbolMarkup(kind: EquipmentKind, width: number, height: number,
           <path d="M${cx - 32} ${height * 0.25} L${cx} ${height * 0.68}"/>
           <path d="M${cx} ${height * 0.68} V${height}"/>
         </g>`;
-    case 'vacuum-breaker':
     case 'circuit-breaker':
+      // Автоматический выключатель 0,4 кВ по образцу пользователя.
+      // Верхний вывод с крестовым маркером, наклонный подвижный контакт
+      // с прямоугольным расцепителем и нижний вертикальный вывод.
+      return `
+        <g ${stroke}>
+          <path d="M${cx} 0 V22"/>
+          <path d="M${cx - 9} 22 L${cx} 31 L${cx + 9} 22 M${cx - 9} 31 L${cx} 22 L${cx + 9} 31"/>
+          <path d="M${cx} 50 V${height}"/>
+          <path d="M${cx} 50 L${cx - 31} 13"/>
+          <path d="M${cx - 25} 22 L${cx - 13} 14 L${cx - 4} 27 L${cx - 16} 35 Z"/>
+        </g>`;
+    case 'vacuum-breaker':
       return `
         <g ${stroke}>
           <path d="M${cx} 0 V${cy - 12} M${cx} ${cy + 12} V${height}"/>
