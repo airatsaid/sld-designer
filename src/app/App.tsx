@@ -16,6 +16,9 @@ export default function App() {
   const [theme, setTheme] = useState<Theme>('light');
   const [leftPanelOpen, setLeftPanelOpen] = useState(true);
   const [project, setProject] = useState<SldProject>(() => projectService.create());
+  const projectRef = useRef(project);
+  const historyRef = useRef<{ past: SldProject[]; future: SldProject[] }>({ past: [], future: [] });
+  const [historyState, setHistoryState] = useState({ canUndo: false, canRedo: false });
   const [dirty, setDirty] = useState(false);
   const [recent, setRecent] = useState<SldProject[]>([]);
   const [dialog, setDialog] = useState(false);
@@ -33,12 +36,23 @@ export default function App() {
   const saveTimer = useRef<number | undefined>(undefined);
   const canvasRef = useRef<HTMLDivElement>(null);
 
+  const syncHistory = () => setHistoryState({ canUndo: historyRef.current.past.length > 0, canRedo: historyRef.current.future.length > 0 });
+  const commitProject = (updater: (current: SldProject) => SldProject) => {
+    const current = projectRef.current;
+    const next = updater(current);
+    if (next === current) return;
+    historyRef.current = { past: [...historyRef.current.past, structuredClone(current)].slice(-50), future: [] };
+    projectRef.current = next; setProject(next); setDirty(true); syncHistory();
+  };
+  const replaceProject = (next: SldProject) => { projectRef.current = next; historyRef.current = { past: [], future: [] }; setProject(next); syncHistory(); };
+  const undo = () => { const h=historyRef.current; if (!h.past.length) return; const previous=h.past[h.past.length-1]; historyRef.current={past:h.past.slice(0,-1),future:[structuredClone(projectRef.current),...h.future].slice(0,50)}; projectRef.current=previous;setProject(previous);setDirty(true);syncHistory(); };
+  const redo = () => { const h=historyRef.current; if (!h.future.length) return; const next=h.future[0]; historyRef.current={past:[...h.past,structuredClone(projectRef.current)].slice(-50),future:h.future.slice(1)};projectRef.current=next;setProject(next);setDirty(true);syncHistory(); };
   const equipment = (project.electricalModel.equipment ?? []) as EquipmentInstance[];
   const refreshRecent = useCallback(async () => {
     try { setRecent(await projectService.list()); } catch { setNotice('Не удалось прочитать локальное хранилище.'); }
   }, []);
   const save = useCallback(async () => {
-    try { const saved = await projectService.save(project); setProject(saved); setDirty(false); await refreshRecent(); setNotice('Проект сохранён локально.'); }
+    try { const saved = await projectService.save(projectRef.current); projectRef.current = saved; setProject(saved); setDirty(false); await refreshRecent(); setNotice('Проект сохранён локально.'); }
     catch { setNotice('Ошибка сохранения. Проверьте доступность IndexedDB.'); }
   }, [project, refreshRecent]);
   useEffect(() => { void projectService.list().then(setRecent).catch(() => setNotice('Не удалось прочитать локальное хранилище.')); }, []);
@@ -51,9 +65,11 @@ export default function App() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); void save(); }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !event.shiftKey) { event.preventDefault(); undo(); }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'y') { event.preventDefault(); redo(); }
       if (event.key === 'Escape') { setSelectedTool(null); setSelectedId(null); setFirstTerminal(null); setFirstEquipmentId(null); setConnectMode(false); setJunctionMode(false); }
       if ((event.key === 'Delete' || event.key === 'Backspace') && selectedId && !(event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)) {
-        setProject(p => ({ ...p, electricalModel: { ...p.electricalModel, equipment: (p.electricalModel.equipment as EquipmentInstance[]).filter(item => item.id !== selectedId), connections: p.electricalModel.connections.filter(raw => { const c=raw as ElectricalConnection; return !( (isTerminalRef(c.from) && c.from.equipmentId===selectedId) || (isTerminalRef(c.to) && c.to.equipmentId===selectedId)); }) }, drawingModel: { ...p.drawingModel, elements: p.drawingModel.elements.filter(raw => (raw as {equipmentId?:string}).equipmentId !== selectedId) } }));
+        commitProject(p => ({ ...p, electricalModel: { ...p.electricalModel, equipment: (p.electricalModel.equipment as EquipmentInstance[]).filter(item => item.id !== selectedId), connections: p.electricalModel.connections.filter(raw => { const c=raw as ElectricalConnection; return !( (isTerminalRef(c.from) && c.from.equipmentId===selectedId) || (isTerminalRef(c.to) && c.to.equipmentId===selectedId)); }) }, drawingModel: { ...p.drawingModel, elements: p.drawingModel.elements.filter(raw => (raw as {equipmentId?:string}).equipmentId !== selectedId) } }));
         setSelectedId(null); setDirty(true);
       }
     };
@@ -65,16 +81,16 @@ export default function App() {
   const newProject = () => {
     if (dirty && !window.confirm('Есть несохранённые изменения. Создать новый проект?')) return;
     const name = window.prompt('Название проекта', 'Новый проект'); if (name === null) return;
-    setProject(projectService.create(name.trim() || 'Новый проект')); setDirty(true); setDialog(false); setSelectedId(null);
+    replaceProject(projectService.create(name.trim() || 'Новый проект')); setDirty(true); setDialog(false); setSelectedId(null);
   };
   const openProject = async (id: string) => {
     if (dirty && !window.confirm('Есть несохранённые изменения. Открыть другой проект?')) return;
     const selected = await projectService.open(id);
-    if (selected) { setProject(selected); setDirty(false); setDialog(false); setSelectedId(null); } else setNotice('Проект не найден или повреждён.');
+    if (selected) { replaceProject(selected); setDirty(false); setDialog(false); setSelectedId(null); } else setNotice('Проект не найден или повреждён.');
   };
   const importProject = async (file?: File) => {
     if (!file) return;
-    try { const imported = await projectService.importFile(file); setProject(imported); setDirty(true); setNotice('Проект импортирован.'); }
+    try { const imported = await projectService.importFile(file); replaceProject(imported); setDirty(true); setNotice('Проект импортирован.'); }
     catch (error) { setNotice(error instanceof Error ? error.message : 'Ошибка импорта.'); }
   };
   const updateProperties = (patch: Partial<SldProject['properties']>) => {
@@ -125,7 +141,7 @@ export default function App() {
     const node:Junction={id:crypto.randomUUID(),x:Math.round(nearest.point.x),y:Math.round(nearest.point.y),designation:`У${junctions.length+1}`};
     const left:ElectricalConnection={id:crypto.randomUUID(),from:connection.from,to:{junctionId:node.id}};
     const right:ElectricalConnection={id:crypto.randomUUID(),from:{junctionId:node.id},to:connection.to};
-    setProject(p=>({...p,electricalModel:{...p.electricalModel,junctions:[...(p.electricalModel.junctions??[]),node],connections:p.electricalModel.connections.filter(raw=>(raw as ElectricalConnection).id!==connection.id).concat(left,right)}}));
+    commitProject(p =>({...p,electricalModel:{...p.electricalModel,junctions:[...(p.electricalModel.junctions??[]),node],connections:p.electricalModel.connections.filter(raw=>(raw as ElectricalConnection).id!==connection.id).concat(left,right)}}));
     setDirty(true); setJunctionMode(false); setNotice(`Создан узел ${node.designation}. Теперь к нему можно подключать другие присоединения.`);
   };
   const chooseJunction = (node: Junction) => {
@@ -171,7 +187,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand"><div className="brand__mark">SLD</div><div><div className="brand__name">SLD Designer</div><div className="brand__status">{project.properties.name || 'Без названия'} · {dirty ? 'есть изменения' : 'сохранён'}</div></div></div>
         <nav className="toolbar" aria-label="Основные действия">
-          <button className="toolbar__button" onClick={newProject}>Новый</button><button className="toolbar__button" onClick={() => setDialog(true)}>Открыть</button><button className="toolbar__button" onClick={() => importRef.current?.click()}>Импорт .sld</button><button className="toolbar__button toolbar__button--primary" onClick={() => void save()}>Сохранить</button><button className="toolbar__button" onClick={() => projectService.exportFile(project)}>Экспорт .sld</button>
+          <button className="toolbar__button" onClick={newProject}>Новый</button><button className="toolbar__button" onClick={undo} disabled={!historyState.canUndo} title="Ctrl+Z">↶</button><button className="toolbar__button" onClick={redo} disabled={!historyState.canRedo} title="Ctrl+Y">↷</button><button className="toolbar__button" onClick={() => setDialog(true)}>Открыть</button><button className="toolbar__button" onClick={() => importRef.current?.click()}>Импорт .sld</button><button className="toolbar__button toolbar__button--primary" onClick={() => void save()}>Сохранить</button><button className="toolbar__button" onClick={() => projectService.exportFile(project)}>Экспорт .sld</button>
         </nav>
         <div className="topbar__actions"><button className="icon-button" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} aria-label="Переключить тему">{theme === 'light' ? '☾' : '☀'}</button></div>
         <input ref={importRef} hidden type="file" accept=".sld,.json,application/json" onChange={event => { void importProject(event.target.files?.[0]); event.target.value = ''; }} />
