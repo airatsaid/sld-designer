@@ -50,7 +50,7 @@ export default function App() {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); void save(); }
       if (event.key === 'Escape') { setSelectedTool(null); setSelectedId(null); setFirstTerminal(null); setFirstEquipmentId(null); setConnectMode(false); }
       if ((event.key === 'Delete' || event.key === 'Backspace') && selectedId && !(event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)) {
-        setProject(p => ({ ...p, electricalModel: { ...p.electricalModel, equipment: (p.electricalModel.equipment as EquipmentInstance[]).filter(item => item.id !== selectedId) } }));
+        setProject(p => ({ ...p, electricalModel: { ...p.electricalModel, equipment: (p.electricalModel.equipment as EquipmentInstance[]).filter(item => item.id !== selectedId), connections: p.electricalModel.connections.filter(raw => { const c=raw as ElectricalConnection; return !(('equipmentId' in c.from && c.from.equipmentId===selectedId) || ('equipmentId' in c.to && c.to.equipmentId===selectedId)); }) }, drawingModel: { ...p.drawingModel, elements: p.drawingModel.elements.filter(raw => (raw as {equipmentId?:string}).equipmentId !== selectedId) } }));
         setSelectedId(null); setDirty(true);
       }
     };
@@ -119,17 +119,7 @@ export default function App() {
     const def = EQUIPMENT_LIBRARY.find(d => d.kind === item.kind);
     if (def?.terminals[0]) chooseTerminal({ equipmentId: item.id, terminalId: def.terminals[0].id });
     return;
-    if (!firstEquipmentId) { setFirstEquipmentId(item.id); setNotice('Выберите второй элемент для соединения.'); return; }
-    if (firstEquipmentId === item.id) return;
-    const a = equipment.find(e => e.id === firstEquipmentId);
-    const da = a && EQUIPMENT_LIBRARY.find(d => d.kind === a.kind);
-    const db = EQUIPMENT_LIBRARY.find(d => d.kind === item.kind);
-    if (!a || !da?.terminals.length || !db?.terminals.length) return;
-    const exists = connections.some(c => (c.from.equipmentId===a.id && c.to.equipmentId===item.id) || (c.to.equipmentId===a.id && c.from.equipmentId===item.id));
-    if (exists) { setNotice('Эти элементы уже соединены.'); setFirstEquipmentId(null); return; }
-    const connection: ElectricalConnection = {id:crypto.randomUUID(),from:{equipmentId:a.id,terminalId:da.terminals[0].id},to:{equipmentId:item.id,terminalId:db.terminals[0].id}};
-    setProject(p => ({...p,electricalModel:{...p.electricalModel,connections:[...p.electricalModel.connections,connection]}}));
-    setDirty(true); setFirstEquipmentId(null); setNotice('Электрическое соединение создано.');
+
   };
   const moveByPointer = (id: string, event: React.PointerEvent<SVGGElement>) => {
     if (draggingId !== id || connectMode || selectedTool) return;
