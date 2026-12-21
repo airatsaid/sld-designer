@@ -10,13 +10,6 @@ export function symbolMarkup(kind: EquipmentKind, width: number, height: number,
   const cy = height / 2;
   const stroke = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
   const conductor = (x: number, y1: number, y2: number) => `<path d="M${x} ${y1} V${y2}"/>`;
-  const switchSymbol = (withBody = false, withEarth = true) => `
-    <g ${stroke}>
-      ${conductor(cx, 0, cy - 7)}
-      ${conductor(cx, cy + 10, height)}
-      ${withBody ? `<rect x="${cx - 7}" y="${cy - 9}" width="14" height="18"/>` : `<circle cx="${cx}" cy="${cy - 7}" r="2"/><path d="M${cx} ${cy - 7} L${cx + 16} ${cy - 23}"/>`}
-      ${withEarth ? `<path d="M${cx + 4} ${cy + 1} L${cx + 20} ${cy + 1} M${cx + 20} ${cy + 1} L${cx + 29} ${cy + 10}"/>` : ''}
-    </g>`;
   switch (kind) {
     case 'busbar':
       return `<path ${stroke} stroke-width="2.4" d="M2 ${cy} H${width - 2}"/>`;
